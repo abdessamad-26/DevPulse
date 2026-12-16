@@ -80,13 +80,13 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 3s
       retries: 5
       start_period: 10s
     ports:
-      - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:80"
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:8080"
     depends_on:
       backend:
         condition: service_healthy
