@@ -247,6 +247,10 @@ jobs:
 
       - name: Stop observability services
         if: always()
+        env:
+          DB_PASSWORD: ci-only-database-password
+          JWT_SECRET: ci-only-jwt-secret-with-at-least-thirty-two-characters
+          GRAFANA_ADMIN_PASSWORD: ci-only-grafana-password
         run: docker compose down --volumes
 
   scan-containers:
