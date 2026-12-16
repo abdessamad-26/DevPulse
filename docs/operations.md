@@ -1,6 +1,6 @@
 # DevPulse operations runbook
 
-This runbook covers the starter Prometheus alerts shipped with the Docker Compose observability stack. It is not a substitute for an on-call policy or a production SLO. Tune thresholds only after measuring normal traffic.
+This runbook covers the starter Prometheus alerts shipped with the Docker Compose observability stack. The Prometheus configuration and referenced alert rules are validated in CI with promtool. It is not a substitute for an on-call policy or a production SLO. Tune thresholds only after measuring normal traffic.
 
 ## First response
 
