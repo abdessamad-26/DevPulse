@@ -19,7 +19,10 @@ public record IncidentResponse(
         String rootCause,
         String recommendations,
         Double confidenceScore,
-        LocalDateTime createdAt) {
+        Long assigneeUserId,
+        String assigneeEmail,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt) {
 
     public static IncidentResponse from(Incident incident) {
         return new IncidentResponse(incident.getId(), incident.getProjectId(),
@@ -27,6 +30,9 @@ public record IncidentResponse(
                 incident.getTitle(), incident.getDescription(), incident.getSeverity(),
                 incident.getStatus(), incident.getServiceName(), incident.getStartedAt(),
                 incident.getResolvedAt(), incident.getDetectedAt(), incident.getRootCause(),
-                incident.getRecommendations(), incident.getConfidenceScore(), incident.getCreatedAt());
+                incident.getRecommendations(), incident.getConfidenceScore(),
+                incident.getAssigneeUserId(),
+                incident.getAssignee() == null ? null : incident.getAssignee().getEmail(),
+                incident.getCreatedAt(), incident.getUpdatedAt());
     }
 }
