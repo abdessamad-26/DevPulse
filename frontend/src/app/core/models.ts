@@ -113,6 +113,21 @@ export interface Incident {
   rootCause: string | null;
   recommendations: string | null;
   confidenceScore: number | null;
+  assigneeUserId: number | null;
+  assigneeEmail: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IncidentActivity {
+  id: number;
+  incidentId: number;
+  actorUserId: number | null;
+  actorEmail: string | null;
+  activityType: string;
+  comment: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
   createdAt: string;
 }
 
