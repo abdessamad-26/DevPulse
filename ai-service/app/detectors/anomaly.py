@@ -86,5 +86,5 @@ def mad_anomaly(history: list[float], value: float, threshold: float = 3.5) -> d
     is_anomaly = abs(score) > threshold
     return {
         "is_anomaly": is_anomaly, "z_score": score, "mean": mean, "std_dev": std_dev,
-        "reason": f"|modified z-score|={abs(score):.2f} {'exceeds' if is_anomaly else 'is within'} threshold {threshold}.",
+        "reason": f"|robust score ({scale_method})|={abs(score):.2f} {'exceeds' if is_anomaly else 'is within'} threshold {threshold}.",
     }
