@@ -1,66 +1,78 @@
-# Operations review — November 2026
+# Operations review — December 2026
 
-This is a focused review of the operational changes and remaining deployment risks. It is not a production-readiness certification.
+This review describes the current completion candidate. It is not a production-readiness certification; the full candidate CI run and environment-specific operational drills remain release gates.
 
-## Implemented in this branch
+## Implemented in the candidate
 
-- Spring Boot Actuator Prometheus registry and scrape endpoint.
-- Prometheus scrape configuration for the backend.
-- Grafana datasource provisioning and a first dashboard for request rate, 5xx rate, p95 latency, JVM heap and uptime.
-- Compose health checks and a startup command that waits for healthy services.
-- Browser E2E is already part of CI: it starts an isolated Compose stack, runs the Playwright demo flow against the live frontend, captures service logs on failure and removes the stack.
-- Kubernetes starter manifests for frontend, backend, FastAPI and PostgreSQL, plus a Flux GitRepository/Kustomization example.
-- Local Grafana credentials are generated separately from the JWT secret by the first-run helper scripts.
+- Spring Boot Actuator/Prometheus metrics, Grafana dashboards and starter alert rules for availability, missing scrape targets, 5xx rate, p95 latency, JVM heap and Hikari pool pressure.
+- Docker Compose services for PostgreSQL, backend, FastAPI, frontend, Prometheus, Grafana, Loki, Tempo and the OpenTelemetry Collector. Published host ports are bound to loopback.
+- Backend traces and application logs are exported over OTLP; FastAPI exports request traces. Grafana provisions Prometheus, Loki and Tempo datasources.
+- CI includes backend/frontend/Python validation, browser E2E, PostgreSQL/Flyway migration checks, observability configuration/smoke checks, Kubernetes manifest validation and container scanning.
+- Kubernetes Kustomize base, staging and production overlays include TLS Ingress examples, tier NetworkPolicies, resource requests/limits, production HPAs and PodDisruptionBudgets. Application workloads use hardened pod/container security contexts.
+- A tag-triggered GHCR workflow builds multi-platform application images with SBOM/provenance metadata and vulnerability gating. Flux examples pin release tags.
+- Incident assignment, comments and activity timeline are project-authorized and persisted. Alert webhooks currently use bounded best-effort asynchronous delivery.
 
-## Security review and remaining work
+## Security and operational constraints
 
-### Dependency security
+### Candidate validation and dependency security
 
-The previous CI scan failed on the Spring Boot 3.5.12 dependency tree, including a critical Spring MVC advisory and outdated Spring Data / Framework dependencies. The application has been moved to Spring Boot 4.1.2 and springdoc-openapi 3.2.0. This is a major-version migration and must be accepted only after the complete backend test suite, live-stack browser test and Trivy scan pass. Do not suppress remaining findings just to make CI green.
+The move to Spring Boot 4.x is a major framework upgrade. Accept it only after the latest exact candidate commit passes backend tests, frontend build/tests, browser E2E, migration validation, Kubernetes/observability checks and all required Trivy scans. Do not suppress vulnerabilities merely to obtain a green run.
 
-### Actuator and Prometheus
+### Actuator, metrics and telemetry
 
-The Prometheus scrape endpoint is unauthenticated so Prometheus can scrape it without application credentials. It must remain private to the Compose network or Kubernetes cluster network. Compose publishes only loopback-bound ports. In Kubernetes, add a NetworkPolicy that allows scrape access only from the Prometheus namespace/workload before deploying a Prometheus instance; do not publish the backend actuator endpoint through an Ingress.
+Actuator metrics are unauthenticated for scraping and must remain private to the Compose/cluster network. Do not expose them through public Ingress. Compose ports are loopback-bound; verify the deployed cluster's NetworkPolicies and ingress rules independently.
 
-### Credentials
+OTLP endpoints in local Compose are intended for a trusted local network. For a cluster or remote collector, configure authenticated/encrypted OTLP transport and restrict network access. The current local Loki/Tempo filesystem setup is single-node evaluation infrastructure, not highly available or production-scale storage. CI readiness checks do not yet prove trace/log round-trip queryability.
 
-- Keep the real .env out of Git and use unique database, JWT and Grafana credentials.
-- The Kubernetes manifests intentionally reference a pre-created devpulse-secrets Secret. Use External Secrets, Sealed Secrets or SOPS for cluster operations.
-- Demo mode is disabled in the Kubernetes ConfigMap. Never deploy the public demo credentials to an internet-accessible environment.
-- Rotate any credentials that have ever been committed or shared.
+### Credentials and identity
 
-### Kubernetes limitations
+- Keep .env and all real credentials out of Git. Use unique database, JWT and Grafana credentials.
+- Kubernetes manifests expect pre-created application and image-pull secrets. Use an external secret manager or encrypted secret workflow; do not commit plaintext Secret manifests.
+- Keep demo mode disabled outside isolated development.
+- Rotate any credential that has ever been committed or shared.
+- Review PostgreSQL privilege separation: deployment instructions still call for a dedicated least-privilege application account and a safe rollout plan for existing volumes.
 
-- The image names under ghcr.io/abdessamad-26 are placeholders until a separate image-publishing workflow is configured and the packages exist.
-- The Flux example tracks modernize/p1-quality for review. Change it to the release branch after merge and before enabling reconciliation.
-- PostgreSQL is a single replica with a PVC; configure backups and prove restore before relying on it.
-- No Ingress/TLS, NetworkPolicy, HPA, PodDisruptionBudget, resource autoscaling policy or secret-controller integration is included.
-- The frontend CORS origin is an example domain and must be replaced with the actual HTTPS origin.
-- Kubernetes monitoring is not provisioned by these manifests; the first Grafana dashboard is currently for Docker Compose.
+### Kubernetes and release
 
-### Performance and reliability
+The overlays and release workflow are templates until exercised against the target cluster and GHCR packages. Before production:
+- Verify DNS, TLS issuer/secrets, Ingress controller namespace and frontend CORS origin.
+- Verify image-pull permissions for both namespaces and release tag/digests.
+- Configure an external secret manager, rotation and least-privilege database credentials.
+- Confirm NetworkPolicies match the actual CNI and namespace labels.
+- Provision cluster-level metrics, logs, traces and alert routing; the Compose stack is not automatically deployed into Kubernetes.
+- Test rollout, rollback and disruption behavior with the target cluster version and storage class.
 
-- The dashboard provides an initial baseline, not SLOs. Establish request-rate, error-rate and latency objectives from observed traffic.
-- Add alert rules for sustained 5xx rate, latency, JVM memory pressure, database connectivity and scrape target availability.
-- Load-test API and ingestion endpoints before increasing replicas or CPU/memory limits.
-- Review connection-pool sizing, pagination limits, retention and database indexes using representative data.
-- Add backup/restore drills, graceful shutdown checks and dependency-failure tests.
+PostgreSQL is a single StatefulSet replica with a PVC. A PVC is not a backup. Configure scheduled encrypted backups, retention and restore drills into a separate namespace or cluster before production use.
 
-## Local verification procedure
+### Alert delivery and incident response
 
-On Windows, run scripts/dev.ps1 after reviewing the generated .env. On macOS/Linux, create .env from .env.example, set DB_PASSWORD, JWT_SECRET and GRAFANA_ADMIN_PASSWORD, then run:
+Alert webhook delivery is bounded and best-effort. The current implementation does not provide a persistent outbox, durable retries, escalation policy or delivery audit. Do not treat webhook delivery as a guaranteed paging system. Add acknowledgement/deduplication/recovery semantics and durable notification delivery before relying on it for on-call response.
 
+### Performance and service objectives
+
+Prometheus alert thresholds are starter values, not agreed SLOs. Establish SLIs/SLOs from representative traffic. Load-test API and ingestion endpoints, review database indexes and connection-pool sizing, and validate retention/storage capacity before scaling replicas.
+
+## Verification
+
+The CI workflow is the authoritative automated evidence for the exact commit it tests. A successful GitHub file update is not evidence that Docker Desktop, a Kubernetes cluster, a GHCR release or a backup/restore drill has been executed.
+
+For local Compose verification, configure .env from .env.example with unique values, then run:
+
+    docker compose config --quiet
     docker compose up --build -d --wait --wait-timeout 300
     docker compose ps
     curl -fsS http://localhost:8080/actuator/health
-    curl -fsS http://localhost:8080/actuator/prometheus
     curl -fsS http://localhost:9090/-/healthy
     curl -fsS http://localhost:3001/api/health
+    curl -fsS http://localhost:3100/ready
+    curl -fsS http://localhost:3200/ready
 
-Run the browser flow from frontend with Playwright Chromium installed:
+Run the browser suite from frontend/ with dependencies and Playwright Chromium installed:
 
     npm ci
     npx playwright install chromium
     npm run test:e2e
 
-The CI workflow executes the same browser flow against a disposable live Compose stack. A successful GitHub Actions run is the runtime evidence for that commit; GitHub file edits alone are not evidence that Docker Desktop or a local browser stack was started here.
+## Remaining release blockers
+
+See completion-roadmap.md. At minimum, the current full CI run must pass; a staging release and cluster rollout must be exercised; secret rotation, PostgreSQL backup/restore and rollback must be tested; the security/authorization review and license review must be completed; and the maintainer must approve the v1.0 release. No production deployment or release tag is implied by this review.
