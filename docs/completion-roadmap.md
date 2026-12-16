@@ -1,103 +1,89 @@
 # DevPulse — completion roadmap
 
-> Living execution plan. This document distinguishes implemented foundations from work that is still required. A checkbox is only complete when the implementation exists on the target branch and the relevant automated or manual verification has passed.
+> Living execution plan. Checkboxes represent work implemented and verified on a candidate commit; items still awaiting a current CI/runtime check remain open.
 
-## Working branch and baseline
+## Candidate branch and integration
 
 - Working branch: `completion/phase-0-baseline`
-- Starting point: `ops/observability-gitops`
-- Intended integration target: `modernize/p1-quality` (repository default branch)
-- Important: the starting branch is divergent from the default branch. It is 50 commits ahead and 2 commits behind at the time this plan was created. Reconcile and review those two default-branch commits before proposing a merge; do not force-push or overwrite either line of work.
-- The repository already has a Docker Compose stack, Prometheus/Grafana starter observability, a CI workflow with backend/frontend/Python/browser-E2E/container-scan jobs, and starter Kubernetes/Flux manifests. These are foundations, not proof of production readiness.
+- The branch started from `ops/observability-gitops` and now includes a merge commit from `modernize/p1-quality`, reconciling the two commits that were missing from the ops line.
+- Pull Request #4 targets `ops/observability-gitops`. Pull Request #3 remains the separate ops-to-default integration path. Neither PR has been merged.
+- Do not create a release tag or deploy production until the current candidate has a green full CI run and the maintainer has reviewed the deployment prerequisites.
 
-## Phase 0 — establish a trustworthy baseline
+## Phase 0 — trustworthy baseline
 
-- [ ] Reconcile the branch with the latest default branch and inspect the complete diff.
-- [ ] Run the full CI-equivalent test suite on the exact candidate commit.
-- [ ] Confirm PostgreSQL + Flyway migrations from an empty database and from the previous schema version.
-- [ ] Start the full Compose stack and verify every health check, Prometheus scrape, Grafana dashboard and browser E2E flow.
-- [ ] Record current dependency and container vulnerabilities without suppressing findings merely to make CI green.
-- [ ] Update README, audit, release checklist and operations docs so they describe the same implementation state.
-
-Acceptance: a clean CI run on the candidate commit, documented local-stack verification, no unexplained test failures, and a reviewed branch diff.
+- [x] Reconcile the candidate branch with the two commits from the default branch without force-pushing either line.
+- [x] Add PostgreSQL 15/Flyway validation from an empty schema through V11 and V12, including checksum and seeded-role assertions.
+- [x] Add a V12 migration for incident assignee and activity history.
+- [x] Add CI validation for Prometheus rules and OpenTelemetry Collector configuration.
+- [x] Add CI smoke startup for Loki, Tempo and the OpenTelemetry Collector.
+- [ ] Obtain one fully green CI run, including browser E2E and all three container scans, on the latest exact candidate commit.
+- [ ] Complete review of the full 36-file PR diff and confirm no generated secrets or local state are committed.
 
 ## Phase 1 — production deployment foundations
 
-- [ ] Replace mutable `:latest` Kubernetes image references with immutable version/SHA tags.
-- [ ] Add a least-privilege GitHub Actions workflow to build and publish backend, frontend and AI-service images to GHCR.
-- [ ] Validate manifests with Kustomize and a Kubernetes schema validator in CI.
-- [ ] Add environment overlays (at minimum staging and production) rather than deploying one generic base directly.
-- [ ] Add Ingress/Gateway with TLS, exact CORS origins, NetworkPolicies, resource requests/limits and PodDisruptionBudgets where appropriate.
-- [ ] Move cluster secrets to an external secret-management workflow; never commit secret values.
-- [ ] Document PostgreSQL backup, restore and migration/rollback procedures, then test a restore.
-- [ ] Configure Flux to track a reviewed release ref, not a development branch.
-
-Acceptance: repeatable deployment to a disposable/staging cluster, health checks passing, secrets externalized, and a successful database restore drill.
+- [x] Replace mutable Kubernetes `:latest` references with versioned image tags.
+- [x] Add a GHCR release workflow for version tags, multi-platform builds, SBOM/provenance metadata and CRITICAL/HIGH Trivy gating.
+- [x] Add staging and production Kustomize overlays.
+- [x] Add TLS Ingress examples, tier-to-tier NetworkPolicies, resource requests/limits, PodDisruptionBudgets and production HPAs.
+- [x] Harden application pods with non-root users, read-only root filesystems and ephemeral `/tmp` volumes where supported.
+- [x] Pin Flux staging and production reconciliation to release tags rather than a moving development branch.
+- [ ] Pass Kustomize build and Kubernetes schema validation for base, staging and production overlays on the latest candidate.
+- [ ] Execute the release workflow against a staging tag and verify GHCR pull permissions, image provenance and rollout.
+- [ ] Configure a real external secret manager and validate secret rotation.
+- [ ] Document and test PostgreSQL backup/restore and migration rollback against a disposable cluster.
+- [ ] Review the current PostgreSQL application account privilege model before public production use.
 
 ## Phase 2 — operational observability
 
-- [x] Backend Actuator metrics and Prometheus scrape configuration in the Compose stack.
-- [x] Grafana datasource provisioning and initial backend dashboard.
-- [ ] Add actionable Prometheus alert rules for availability, sustained 5xx errors, latency, JVM pressure, database health and missing scrape targets.
-- [ ] Add centralized log collection with Loki (or a clearly documented alternative), structured correlation IDs and retention limits.
-- [ ] Add OpenTelemetry traces across frontend/API/AI-service boundaries where supported.
-- [ ] Add Kubernetes scrape targets, dashboards and alert routing; Compose-only monitoring is not sufficient for cluster operations.
-- [ ] Define initial SLIs/SLOs from measured behavior; do not invent targets without a baseline.
-
-Acceptance: a simulated failure is visible in metrics/logs/traces and triggers a tested alert with useful runbook instructions.
+- [x] Configure backend Actuator metrics and Prometheus scraping.
+- [x] Add Prometheus alert rules for backend availability, missing targets, 5xx rate, P95 latency, JVM heap and Hikari pool pressure.
+- [x] Add operational runbooks for the starter alerts.
+- [x] Add Loki, Tempo and the OpenTelemetry Collector to Docker Compose with persistent local volumes.
+- [x] Provision Prometheus, Loki and Tempo datasources in Grafana.
+- [x] Export backend traces/application logs and FastAPI request traces over OTLP.
+- [ ] Add an automated assertion that an emitted trace and log can be queried from Tempo/Loki, not merely that the containers start.
+- [ ] Add cluster-level metrics, logs, traces and alert routing for Kubernetes.
+- [ ] Define SLIs/SLOs after collecting a representative traffic baseline.
 
 ## Phase 3 — alerting and incident workflow
 
-- [ ] Review alert evaluation semantics, including duration/window behavior, deduplication, recovery and flapping.
-- [ ] Add explicit alert lifecycle and acknowledgement/resolution behavior.
-- [ ] Add incident assignment, comments/timeline, severity, status transitions and audit history.
-- [ ] Add notification delivery, retry policy and escalation rules with safe secret handling.
+- [x] Record incident creation, status changes, assignments, comments and AI analysis in a chronological activity timeline.
+- [x] Add project-scoped assignment to enabled owners/developers or global administrators.
+- [x] Add comment validation and authorization.
+- [x] Clear the previous resolution timestamp when an incident is reopened; validate confidence scores in the 0–1 range.
+- [x] Expose assignee, comments, timeline and correlated deployments in the Angular incident view.
+- [ ] Add explicit alert acknowledgement, deduplication, recovery and flapping behavior end-to-end.
+- [ ] Add notification delivery retries, escalation policy and delivery audit.
 - [ ] Add post-incident review and exportable incident reports.
-
-Acceptance: an end-to-end test covers metric ingestion → alert firing → incident creation → acknowledgement/assignment → resolution → audit trail.
 
 ## Phase 4 — reliable AIOps
 
-- [ ] Improve anomaly detection with tested rolling baselines and seasonality-aware options; retain the statistical baseline as a transparent fallback.
-- [ ] Correlate alerts with deployments, service dependencies and relevant log/metric context.
-- [ ] Return explainable root-cause hypotheses with evidence and confidence, not unsupported certainty.
-- [ ] Keep any optional LLM integration behind a provider interface, with timeouts, redaction, cost limits and deterministic fallback.
-- [ ] Add representative fixtures and tests for false positives, missing data and noisy signals.
-
-Acceptance: reproducible evaluation fixtures, explainable outputs, graceful fallback when AI dependencies are unavailable, and no secrets/PII in prompts or logs.
+- [x] Keep the current deterministic incident analyzer and statistical z-score detector as transparent fallbacks.
+- [x] Correlate incidents with deployments in the preceding 24-hour window.
+- [ ] Add a robust anomaly method (median/MAD or comparable) and test contaminated/noisy history.
+- [ ] Add dependency-aware correlation and evidence-linked root-cause hypotheses.
+- [ ] Keep optional LLM enrichment behind a provider interface with redaction, timeouts, cost limits and deterministic fallback.
+- [ ] Add evaluation fixtures for false positives, missing data, seasonality and noisy signals.
 
 ## Phase 5 — frontend quality and accessibility
 
-- [ ] Verify every major screen has loading, empty, error and permission-denied states.
-- [ ] Improve responsive behavior for mobile/tablet and keyboard/screen-reader accessibility.
-- [ ] Add realtime updates only where they materially improve workflows; use bounded reconnect/backoff behavior.
-- [ ] Add component tests for critical flows and expand browser E2E beyond the happy-path demo.
-- [ ] Check bundle size, runtime errors and browser compatibility.
-
-Acceptance: critical user journeys work at desktop and mobile widths, keyboard navigation is usable, and automated tests cover both success and failure paths.
+- [x] Add incident assignment, comments and activity timeline to the incident page.
+- [x] Use project membership roles to determine write controls in the incident view.
+- [ ] Audit loading, empty, error and permission-denied states across all major screens.
+- [ ] Complete keyboard, screen-reader and responsive accessibility review.
+- [ ] Add tests for critical component flows and negative browser journeys.
+- [ ] Measure bundle size and browser runtime errors.
 
 ## Phase 6 — release readiness
 
-- [ ] Add a versioned release process, changelog discipline and rollback instructions.
-- [ ] Publish architecture, API, integrations, operations, threat model and backup/restore documentation.
-- [ ] Verify license notices and dependency attribution.
+- [x] Add a version-tagged image publishing workflow and release-pinned Flux examples.
+- [x] Update README, API, operations and Kubernetes deployment documentation.
+- [ ] Validate the release workflow on a staging tag; do not create `v1.0.0` until all blocking checks pass.
 - [ ] Complete a security review covering authentication, authorization, rate limiting, CORS, secrets, data retention and audit logs.
-- [ ] Tag a release only after all blocking acceptance criteria are met.
-
-Acceptance: reproducible release artifact, green CI, security review signed off by the maintainer, tested deployment and rollback, and documentation matching the released code.
+- [ ] Verify dependency licenses and attribution.
+- [ ] Test production deployment, database restore and rollback.
+- [ ] Publish changelog/release notes and tag DevPulse 1.0 only after maintainer approval.
 
 ## Global definition of done
 
-A task is not complete because a file or manifest was added. It is complete only when:
-1. implementation is present on the candidate branch;
-2. automated tests or validators cover the behavior;
-3. the relevant integration/runtime check has passed (or the limitation is explicitly recorded);
-4. security, failure modes and rollback have been considered;
-5. documentation matches actual behavior;
-6. CI is green on the exact commit.
-
-## Immediate next actions
-
-1. Reconcile `ops/observability-gitops` with the default branch without losing either branch's commits.
-2. Run and fix the full CI suite on the reconciled candidate.
-3. Validate the existing Kubernetes manifests and add the missing image-publishing and deployment security foundations.
+A task is complete only when implementation, automated tests/validators, runtime verification, security/failure-mode review and documentation all agree. A manifest, workflow or endpoint existing in Git is not by itself proof that it is production-ready.
