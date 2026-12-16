@@ -7,9 +7,10 @@ This runbook covers the starter Prometheus alerts shipped with the Docker Compos
 1. Open Prometheus at `http://localhost:9090` and inspect **Status → Targets**.
 2. Open **Alerts** and identify the firing rule and its duration.
 3. Open Grafana at `http://localhost:3001` and inspect the backend overview dashboard.
-4. Check backend and database logs with `docker compose logs --since=15m backend postgres`.
-5. Record the start time, affected project/service, recent deployments and any remediation.
-6. Prefer reversible mitigations. Do not delete database volumes, disable authentication, or expose Actuator endpoints publicly as a troubleshooting shortcut.
+4. Search centralized application logs in Grafana → Explore → Loki (datasource `loki`); use `docker compose logs --since=15m backend postgres ai-service` if Loki is unavailable.
+5. Inspect a request trace in Grafana → Explore → Tempo (datasource `tempo`) and follow its trace ID into Loki when available.
+6. Record the start time, affected project/service, recent deployments and any remediation.
+7. Prefer reversible mitigations. Do not delete database volumes, disable authentication, or expose Actuator endpoints publicly as a troubleshooting shortcut.
 
 ## DevPulseBackendTargetDown
 
@@ -77,9 +78,21 @@ This runbook covers the starter Prometheus alerts shipped with the Docker Compos
 - Test restore procedures in a separate environment. A PVC or Docker volume alone is not a backup.
 - Do not use `docker compose down --volumes` against an environment containing data you need to retain.
 
+## Loki, Tempo and OpenTelemetry
+
+The Docker Compose stack runs Loki for log storage, Tempo for trace storage, and the OpenTelemetry Collector as the OTLP gateway. The backend exports traces and application log records over OTLP when `OTEL_ENABLED=true`. The collector forwards traces to Tempo and logs to Loki. Grafana provisions both datasources automatically.
+
+- Grafana: `http://localhost:3001`
+- Loki readiness: `http://localhost:3100/ready`
+- Tempo readiness: `http://localhost:3200/ready`
+- OTLP/gRPC receiver: `localhost:4317`
+- OTLP/HTTP receiver: `localhost:4318`
+
+For a local Compose environment, sampling defaults to 10% to limit overhead; adjust `OTEL_TRACES_SAMPLING_PROBABILITY` for controlled testing. Do not expose the OTLP receiver, Loki, or Tempo ports publicly without authentication, TLS and network restrictions. The local single-node filesystem configurations are for development and evaluation, not horizontally scalable production storage.
+
 ## Current limitations
 
 - The alert rules are starter thresholds, not agreed SLOs.
 - Alertmanager routing, paging integrations and notification ownership are not configured here.
-- The Compose stack scrapes the backend only; cluster-level Kubernetes monitoring is a separate task.
-- Centralized log collection and distributed tracing are not yet wired into this stack.
+- Prometheus scrapes the backend only; cluster-level Kubernetes monitoring is a separate task.
+- OTLP application logs and backend traces are collected; host/container stdout collection and automatic Python FastAPI instrumentation still need to be configured if those signals are required.
