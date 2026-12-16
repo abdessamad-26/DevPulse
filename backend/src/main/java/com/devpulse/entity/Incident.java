@@ -40,6 +40,10 @@ public class Incident {
     @JoinColumn(name = "project_id")
     private Project project;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_to_user_id")
+    private User assignee;
+
     @Column(name = "started_at")
     private LocalDateTime startedAt;
 
@@ -60,6 +64,9 @@ public class Incident {
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt = LocalDateTime.now();
 
     public Incident() {}
 
@@ -132,6 +139,28 @@ public class Incident {
 
     public void setProject(Project project) {
         this.project = project;
+    }
+
+    @JsonIgnore
+    public User getAssignee() {
+        return assignee;
+    }
+
+    public void setAssignee(User assignee) {
+        this.assignee = assignee;
+    }
+
+    @JsonProperty("assigneeUserId")
+    public Long getAssigneeUserId() {
+        return assignee == null ? null : assignee.getId();
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public LocalDateTime getStartedAt() {
