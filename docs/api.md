@@ -486,7 +486,7 @@ For noisy or contaminated history, select the robust MAD method:
 { "history": [10, 10, 10, 10, 11, 1000], "value": 20, "method": "mad" }
 ```
 
-`method` accepts `zscore` (default) or `mad`. The default thresholds are 3.0 and 3.5 respectively; `threshold` can override either and must be positive. MAD requires at least three history points and uses the modified z-score based on the median and median absolute deviation, making it less sensitive to isolated extreme historical values. Response fields remain `isAnomaly`, `zScore`, `mean`, `stdDev`, and `reason`; when `method` is `mad`, `zScore` contains the modified z-score. A null score indicates a zero-variance/zero-MAD history with an unbounded deviation.
+`method` accepts `zscore` (default) or `mad`. The default thresholds are 3.0 and 3.5 respectively; `threshold` can override either and must be positive. MAD requires at least three history points and uses a robust score based on the median and median absolute deviation, making it less sensitive to isolated extreme historical values. If MAD is zero but the interquartile range is non-zero, it falls back to an IQR-derived scale; only zero MAD and zero IQR produce an unbounded score for any value different from the median. Response fields remain `isAnomaly`, `zScore`, `mean`, `stdDev`, and `reason`; when `method` is `mad`, `zScore` contains the modified z-score. A null score indicates a zero-variance/zero-MAD history with an unbounded deviation.
 
 ## Errors and current gaps
 
