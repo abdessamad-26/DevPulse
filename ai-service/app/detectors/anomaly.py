@@ -54,16 +54,35 @@ def mad_anomaly(history: list[float], value: float, threshold: float = 3.5) -> d
 
     median = statistics.median(history)
     mad = statistics.median([abs(point - median) for point in history])
-    if mad == 0:
+    robust_scale = mad
+    scale_method = "MAD"
+    if robust_scale == 0:
+        # A repeated baseline can make MAD zero even when a small minority of
+        # historical observations differ. Fall back to the IQR-derived scale
+        # before treating every non-median observation as an outlier.
+        ordered = sorted(history)
+
+        def quantile(probability: float) -> float:
+            position = (len(ordered) - 1) * probability
+            lower = math.floor(position)
+            upper = math.ceil(position)
+            if lower == upper:
+                return ordered[lower]
+            fraction = position - lower
+            return ordered[lower] + (ordered[upper] - ordered[lower]) * fraction
+
+        robust_scale = (quantile(0.75) - quantile(0.25)) / 1.3489795003921634
+        scale_method = "IQR fallback"
+    if robust_scale == 0:
         is_anomaly = value != median
         return {
             "is_anomaly": is_anomaly, "z_score": None if is_anomaly else 0.0,
             "mean": mean, "std_dev": std_dev,
-            "reason": "Historical MAD is zero; a different value is flagged with an unbounded modified z-score."
-            if is_anomaly else "Value matches the zero-MAD historical median.",
+            "reason": "Historical MAD and IQR are both zero; a different value is flagged with an unbounded modified z-score."
+            if is_anomaly else "Value matches the zero-dispersion historical median.",
         }
 
-    score = 0.6744897501960817 * (value - median) / mad
+    score = (value - median) / robust_scale
     is_anomaly = abs(score) > threshold
     return {
         "is_anomaly": is_anomaly, "z_score": score, "mean": mean, "std_dev": std_dev,
