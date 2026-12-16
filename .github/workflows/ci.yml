@@ -212,6 +212,20 @@ jobs:
             prom/prometheus:v3.5.0 \
             check config /etc/prometheus/prometheus.yml
 
+      - name: Validate Docker Compose configuration
+        env:
+          DB_PASSWORD: ci-only-database-password
+          JWT_SECRET: ci-only-jwt-secret-with-at-least-thirty-two-characters
+          GRAFANA_ADMIN_PASSWORD: ci-only-grafana-password
+        run: docker compose config --quiet
+
+      - name: Validate OpenTelemetry Collector configuration
+        run: |
+          docker run --rm --entrypoint /otelcol-contrib \
+            -v "$PWD/observability/otel:/etc/otelcol-contrib:ro" \
+            otel/opentelemetry-collector-contrib:0.167.0 \
+            validate --config=/etc/otelcol-contrib/collector.yml
+
   scan-containers:
     runs-on: ubuntu-latest
     timeout-minutes: 30
