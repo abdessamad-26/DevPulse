@@ -24,9 +24,15 @@ spec:
       labels:
         app: ai-service
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ai-service
-          image: ghcr.io/abdessamad-26/devpulse-ai-service:latest
+          image: ghcr.io/abdessamad-26/devpulse-ai-service:v1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -49,3 +55,14 @@ spec:
             limits:
               cpu: "1"
               memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
