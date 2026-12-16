@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: devpulse-staging
+resources:
+  - ../../base
+  - ingress.yaml
+images:
+  - name: ghcr.io/abdessamad-26/devpulse-backend
+    newTag: v1.0.0-rc.1
+  - name: ghcr.io/abdessamad-26/devpulse-ai-service
+    newTag: v1.0.0-rc.1
+  - name: ghcr.io/abdessamad-26/devpulse-frontend
+    newTag: v1.0.0-rc.1
+patches:
+  - target:
+      group: ""
+      version: v1
+      kind: Namespace
+      name: devpulse
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: devpulse-staging
+  - target:
+      group: ""
+      version: v1
+      kind: ConfigMap
+      name: devpulse-config
+    patch: |-
+      - op: replace
+        path: /data/CORS_ALLOWED_ORIGINS
+        value: "https://staging.devpulse.example.com"
