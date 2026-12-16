@@ -1,5 +1,7 @@
 package com.devpulse.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 
 public class IncidentUpdateRequest {
@@ -11,6 +13,8 @@ public class IncidentUpdateRequest {
 
     private String recommendations;
 
+    @DecimalMin(value = "0.0", message = "Confidence score must be at least 0")
+    @DecimalMax(value = "1.0", message = "Confidence score must not exceed 1")
     private Double confidenceScore;
 
     public IncidentUpdateRequest() {}
