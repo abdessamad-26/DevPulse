@@ -21,6 +21,14 @@ This runbook covers the starter Prometheus alerts shipped with the Docker Compos
 - If the backend is restarting, inspect the first startup exception before restarting it again.
 - If the backend is healthy but the target is down, verify the scrape target and Actuator exposure configuration.
 
+## DevPulseBackendScrapeMissing
+
+**Meaning:** Prometheus has no series for the backend scrape target. This differs from a target that exists but is returning scrape failures.
+
+- Check Prometheus **Status → Targets** and the active scrape configuration.
+- Confirm the backend service name and port are reachable from the Compose network.
+- Check whether a configuration change removed or renamed the target.
+
 ## DevPulseBackendHigh5xxRate
 
 **Meaning:** More than 5% of non-Actuator HTTP requests returned 5xx for five minutes, with a minimum traffic floor to avoid noisy low-volume alerts.
@@ -48,6 +56,15 @@ This runbook covers the starter Prometheus alerts shipped with the Docker Compos
 - Check whether traffic or a recent code path caused increased allocation.
 - Review container memory limits before changing JVM heap settings.
 - Capture a heap dump only through an approved, access-controlled diagnostic process; heap dumps can contain sensitive data.
+
+## Database connection pool alerts
+
+**DevPulseDatabaseConnectionPoolPending** means application requests have waited for a JDBC connection. **DevPulseDatabaseConnectionPoolSaturated** means active connections remained above 90% of the configured pool maximum.
+
+- Inspect `hikaricp_connections_active`, `hikaricp_connections_idle`, `hikaricp_connections_pending` and `hikaricp_connections_max`.
+- Check slow queries, transaction duration and connection leaks before increasing pool size.
+- Confirm PostgreSQL is healthy and has capacity for connections from all application replicas.
+- Pool metrics indicate pressure seen by the backend; they are not a substitute for direct PostgreSQL server monitoring.
 
 ## Database migration and recovery precautions
 
