@@ -95,4 +95,4 @@ For a local Compose environment, sampling defaults to 10% to limit overhead; adj
 - The alert rules are starter thresholds, not agreed SLOs.
 - Alertmanager routing, paging integrations and notification ownership are not configured here.
 - Prometheus scrapes the backend only; cluster-level Kubernetes monitoring is a separate task.
-- OTLP application logs and backend traces are collected; host/container stdout collection and automatic Python FastAPI instrumentation still need to be configured if those signals are required.
+- Backend application logs and traces, plus FastAPI request traces, are exported over OTLP. Arbitrary host/container stdout is not scraped by this stack; use the container runtime logs as a fallback.
