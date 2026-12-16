@@ -61,6 +61,11 @@ services:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
+    environment:
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_SERVICE_NAME: devpulse-ai-service
+      OTEL_DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
+      OTEL_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
