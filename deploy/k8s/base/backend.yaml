@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/abdessamad-26/devpulse-backend:latest
+          image: ghcr.io/abdessamad-26/devpulse-backend:v1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -40,6 +40,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: devpulse-config
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.io.tmpdir=/tmp"
           env:
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
@@ -82,6 +85,12 @@ spec:
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
