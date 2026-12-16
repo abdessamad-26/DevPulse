@@ -71,6 +71,9 @@ This runbook covers the starter Prometheus alerts shipped with the Docker Compos
 - Production profile uses PostgreSQL, Flyway migrations and Hibernate schema validation.
 - Never edit a migration that has already been applied in a shared environment; add a new versioned migration.
 - Back up PostgreSQL before a production migration.
+- Before applying V11, check for email addresses that differ only by case:
+  `SELECT lower(email), count(*) FROM users GROUP BY lower(email) HAVING count(*) > 1;`
+- If that query returns rows, resolve the duplicate accounts with the account owners and preserve the required audit/account history before applying V11. Do not delete accounts automatically as part of a migration.
 - Test restore procedures in a separate environment. A PVC or Docker volume alone is not a backup.
 - Do not use `docker compose down --volumes` against an environment containing data you need to retain.
 
