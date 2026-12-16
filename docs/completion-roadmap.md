@@ -60,7 +60,7 @@
 
 - [x] Keep the current deterministic incident analyzer and statistical z-score detector as transparent fallbacks.
 - [x] Correlate incidents with deployments in the preceding 24-hour window.
-- [ ] Add a robust anomaly method (median/MAD or comparable) and test contaminated/noisy history.
+- [x] Add a robust median absolute deviation (MAD) anomaly method and test contaminated, constant and insufficient histories.
 - [ ] Add dependency-aware correlation and evidence-linked root-cause hypotheses.
 - [ ] Keep optional LLM enrichment behind a provider interface with redaction, timeouts, cost limits and deterministic fallback.
 - [ ] Add evaluation fixtures for false positives, missing data, seasonality and noisy signals.
