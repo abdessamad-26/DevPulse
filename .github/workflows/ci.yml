@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop, 'modernize/**', 'ops/**' ]
+    branches: [ main, develop, 'modernize/**', 'ops/**', 'completion/**' ]
   pull_request:
-    branches: [ main, develop, 'modernize/**', 'ops/**' ]
+    branches: [ main, develop, 'modernize/**', 'ops/**', 'completion/**' ]
   workflow_dispatch:
 
 permissions:
@@ -38,9 +38,6 @@ jobs:
         working-directory: backend
         run: mvn -B -V -T 1C -DskipTests package
 
-      # The jar is produced here, in the job that built it. (The former
-      # "publish-artifacts" job started from a fresh checkout, so it never had
-      # a jar to upload and silently published an empty artifact.)
       - name: Upload backend jar
         uses: actions/upload-artifact@v4
         with:
