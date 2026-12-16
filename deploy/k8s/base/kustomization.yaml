@@ -8,3 +8,5 @@ resources:
   - backend.yaml
   - ai-service.yaml
   - frontend.yaml
+  - network-policy.yaml
+  - pod-disruption-budgets.yaml
