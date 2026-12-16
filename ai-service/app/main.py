@@ -40,7 +40,7 @@ def configure_tracing() -> None:
         endpoint=os.getenv("OTEL_TRACES_ENDPOINT", "http://otel-collector:4318/v1/traces"),
         timeout=5,
     )
-    provider.add_span_processor(BatchSpanProcessor(provider=provider, span_exporter=exporter))
+    provider.add_span_processor(BatchSpanProcessor(exporter))
     trace.set_tracer_provider(provider)
     FastAPIInstrumentor.instrument_app(app, tracer_provider=provider)
 
