@@ -151,10 +151,10 @@ jobs:
 
       - name: Validate Prometheus configuration and alert rules
         run: |
-          docker run --rm \
+          docker run --rm --entrypoint promtool \
             -v "$PWD/observability/prometheus:/etc/prometheus:ro" \
             prom/prometheus:v3.5.0 \
-            promtool check config /etc/prometheus/prometheus.yml
+            check config /etc/prometheus/prometheus.yml
 
   scan-containers:
     runs-on: ubuntu-latest
