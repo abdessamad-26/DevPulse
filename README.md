@@ -30,6 +30,12 @@ The project is under active development. The backend includes project membership
 
 The main source directories are `frontend/`, `backend/`, and `ai-service/`. Compose and local-development scripts are at the repository root and in `scripts/`.
 
+## Deployment and release
+
+- Version-tagged multi-platform images are built and published to GHCR by [`.github/workflows/release.yml`](.github/workflows/release.yml).
+- Kubernetes Kustomize base, staging and production overlays are in [`deploy/k8s`](deploy/k8s); Flux release-pinned reconciliation examples are in [`deploy/flux`](deploy/flux).
+- The deployment guide documents GHCR pull secrets, TLS, NetworkPolicies, autoscaling and the remaining production prerequisites: [`deploy/README.md`](deploy/README.md).
+
 ## Run locally with Docker
 
 Prerequisites: Docker Desktop with the Compose plugin.
