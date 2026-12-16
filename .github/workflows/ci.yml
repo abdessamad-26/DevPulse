@@ -91,6 +91,62 @@ jobs:
       - name: Test the Python ingestion example
         run: python -m unittest discover -s examples/python -v
 
+  validate-database-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: devpulse_migrations
+          POSTGRES_USER: devpulse
+          POSTGRES_PASSWORD: migration-ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devpulse -d devpulse_migrations"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply migrations up to previous schema version
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
+            -e FLYWAY_USER=devpulse \
+            -e FLYWAY_PASSWORD=migration-ci-only-password \
+            flyway/flyway:11.8.2-alpine -connectRetries=30 -target=10 migrate
+
+      - name: Upgrade previous schema to current version and validate checksums
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
+            -e FLYWAY_USER=devpulse \
+            -e FLYWAY_PASSWORD=migration-ci-only-password \
+            flyway/flyway:11.8.2-alpine -connectRetries=30 migrate
+          docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
+            -e FLYWAY_USER=devpulse \
+            -e FLYWAY_PASSWORD=migration-ci-only-password \
+            flyway/flyway:11.8.2-alpine validate
+
+      - name: Verify seeded roles and final schema version
+        run: |
+          role_count=$(docker run --rm --network host -e PGPASSWORD=migration-ci-only-password postgres:15 \
+            psql -h 127.0.0.1 -U devpulse -d devpulse_migrations -Atc \
+            "SELECT count(*) FROM roles WHERE name IN ('ADMIN', 'DEVELOPER', 'VIEWER')")
+          test "$role_count" = "3"
+          latest_version=$(docker run --rm --network host -e PGPASSWORD=migration-ci-only-password postgres:15 \
+            psql -h 127.0.0.1 -U devpulse -d devpulse_migrations -Atc \
+            "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
+          test "$latest_version" = "11"
+
   browser-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -159,7 +215,7 @@ jobs:
   scan-containers:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [build-backend, build-frontend, test-ai-service, browser-e2e, validate-observability]
+    needs: [build-backend, build-frontend, test-ai-service, browser-e2e, validate-observability, validate-database-migrations]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
