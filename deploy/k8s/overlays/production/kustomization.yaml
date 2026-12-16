@@ -1,0 +1,60 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: devpulse
+resources:
+  - ../../base
+  - ingress.yaml
+  - autoscaling.yaml
+images:
+  - name: ghcr.io/abdessamad-26/devpulse-backend
+    newTag: v1.0.0
+  - name: ghcr.io/abdessamad-26/devpulse-ai-service
+    newTag: v1.0.0
+  - name: ghcr.io/abdessamad-26/devpulse-frontend
+    newTag: v1.0.0
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: backend
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: frontend
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: ai-service
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      group: policy
+      version: v1
+      kind: PodDisruptionBudget
+      name: backend-pdb
+    patch: |-
+      - op: replace
+        path: /spec/minAvailable
+        value: 2
+  - target:
+      group: ""
+      version: v1
+      kind: ConfigMap
+      name: devpulse-config
+    patch: |-
+      - op: replace
+        path: /data/CORS_ALLOWED_ORIGINS
+        value: "https://devpulse.example.com"
