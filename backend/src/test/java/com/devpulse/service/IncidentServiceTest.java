@@ -153,6 +153,50 @@ class IncidentServiceTest {
     }
 
     @Test
+    void shouldClearResolutionTimestampWhenIncidentIsReopened() {
+        Project project = new Project();
+        project.setId(1L);
+        Incident incident = new Incident();
+        incident.setId(13L);
+        incident.setProject(project);
+        incident.setStatus("RESOLVED");
+        incident.setResolvedAt(LocalDateTime.of(2026, 10, 5, 14, 0));
+
+        when(incidentRepository.findById(13L)).thenReturn(Optional.of(incident));
+        when(projectAccessService.requireWritableProject(1L, authentication)).thenReturn(project);
+        when(incidentRepository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        IncidentUpdateRequest request = new IncidentUpdateRequest();
+        request.setStatus("INVESTIGATING");
+
+        Incident reopened = incidentService.updateIncident(13L, authentication, request);
+
+        assertThat(reopened.getStatus()).isEqualTo("INVESTIGATING");
+        assertThat(reopened.getResolvedAt()).isNull();
+    }
+
+    @Test
+    void shouldRejectConfidenceScoreOutsideZeroToOne() {
+        Project project = new Project();
+        project.setId(1L);
+        Incident incident = new Incident();
+        incident.setId(14L);
+        incident.setProject(project);
+        incident.setStatus("OPEN");
+
+        when(incidentRepository.findById(14L)).thenReturn(Optional.of(incident));
+        when(projectAccessService.requireWritableProject(1L, authentication)).thenReturn(project);
+
+        IncidentUpdateRequest request = new IncidentUpdateRequest();
+        request.setStatus("INVESTIGATING");
+        request.setConfidenceScore(1.5);
+
+        assertThatThrownBy(() -> incidentService.updateIncident(14L, authentication, request))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("confidenceScore");
+    }
+
+    @Test
     void shouldRejectUpdateWithInvalidStatus() {
         Project project = new Project();
         project.setId(1L);
