@@ -100,18 +100,30 @@ public class IncidentService {
             throw new ApiException("status must be one of " + VALID_STATUSES);
         }
 
+        Double confidenceScore = request.getConfidenceScore();
+        if (confidenceScore != null
+                && (!Double.isFinite(confidenceScore) || confidenceScore < 0.0 || confidenceScore > 1.0)) {
+            throw new ApiException("confidenceScore must be between 0 and 1", HttpStatus.BAD_REQUEST);
+        }
+
         incident.setStatus(status);
+        if ("RESOLVED".equals(status)) {
+            if (incident.getResolvedAt() == null) {
+                incident.setResolvedAt(LocalDateTime.now());
+            }
+        } else {
+            // Reopening an incident starts a new response cycle; do not retain
+            // the previous resolution timestamp as if the incident were closed.
+            incident.setResolvedAt(null);
+        }
         if (request.getRootCause() != null) {
             incident.setRootCause(request.getRootCause());
         }
         if (request.getRecommendations() != null) {
             incident.setRecommendations(request.getRecommendations());
         }
-        if (request.getConfidenceScore() != null) {
-            incident.setConfidenceScore(request.getConfidenceScore());
-        }
-        if ("RESOLVED".equals(status) && incident.getResolvedAt() == null) {
-            incident.setResolvedAt(LocalDateTime.now());
+        if (confidenceScore != null) {
+            incident.setConfidenceScore(confidenceScore);
         }
 
         return incidentRepository.save(incident);
