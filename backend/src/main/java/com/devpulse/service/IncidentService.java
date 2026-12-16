@@ -252,6 +252,7 @@ public class IncidentService {
      * root cause, recommendations and confidence. Failures are not invented:
      * if the AI service is down the caller receives an explicit error.
      */
+    @Transactional
     public Incident analyzeIncident(Long incidentId, Authentication authentication) {
         Incident incident = getIncident(incidentId, authentication);
         if (incident.getProject() != null) {
