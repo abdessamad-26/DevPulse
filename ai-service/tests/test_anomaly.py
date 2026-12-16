@@ -37,7 +37,7 @@ def test_mad_detects_anomaly_with_contaminated_history():
     result = mad_anomaly(history, 20)
     assert result["is_anomaly"] is True
     assert result["z_score"] > 3.5
-    assert "modified z-score" in result["reason"]
+    assert "robust score" in result["reason"]
 
 
 def test_mad_does_not_flag_normal_value_with_contaminated_history():
