@@ -67,6 +67,24 @@ devpulse:
       same-site: ${AUTH_REFRESH_COOKIE_SAME_SITE:Lax}
 
 management:
+  opentelemetry:
+    # Disabled by default for local tests; enabled by the Compose stack when the collector is present.
+    enabled: ${OTEL_ENABLED:false}
+    resource-attributes:
+      service.name: ${OTEL_SERVICE_NAME:devpulse-backend}
+      deployment.environment: ${OTEL_DEPLOYMENT_ENVIRONMENT:local}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_LOGS_ENDPOINT:http://localhost:4318/v1/logs}
+          timeout: 10s
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACES_SAMPLING_PROBABILITY:0.1}
   endpoints:
     web:
       exposure:

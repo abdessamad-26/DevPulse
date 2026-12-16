@@ -1,6 +1,9 @@
 package com.devpulse.controller;
 
 import com.devpulse.dto.IncidentCreateRequest;
+import com.devpulse.dto.IncidentActivityResponse;
+import com.devpulse.dto.IncidentAssignmentRequest;
+import com.devpulse.dto.IncidentCommentRequest;
 import com.devpulse.dto.IncidentDeploymentCorrelationResponse;
 import com.devpulse.dto.IncidentUpdateRequest;
 import com.devpulse.dto.IncidentResponse;
@@ -12,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * Manual/administrative incident endpoints. Automated incident creation
@@ -47,6 +52,38 @@ public class IncidentController {
     @GetMapping("/{id}")
     public ResponseEntity<IncidentResponse> get(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(IncidentResponse.from(incidentService.getIncident(id, authentication)));
+    }
+
+    @GetMapping("/{id}/activity")
+    public ResponseEntity<List<IncidentActivityResponse>> activity(
+            @PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(incidentService.listActivity(id, authentication).stream()
+                .map(IncidentActivityResponse::from)
+                .toList());
+    }
+
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<IncidentActivityResponse> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody IncidentCommentRequest request,
+            Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                IncidentActivityResponse.from(incidentService.addComment(id, authentication, request.getComment())));
+    }
+
+    @PutMapping("/{id}/assignee")
+    public ResponseEntity<IncidentResponse> assign(
+            @PathVariable Long id,
+            @Valid @RequestBody IncidentAssignmentRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(IncidentResponse.from(
+                incidentService.assignIncident(id, authentication, request.getAssigneeUserId())));
+    }
+
+    @DeleteMapping("/{id}/assignee")
+    public ResponseEntity<IncidentResponse> unassign(
+            @PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(IncidentResponse.from(incidentService.unassignIncident(id, authentication)));
     }
 
     @GetMapping("/{id}/correlated-deployments")

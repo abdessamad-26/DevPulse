@@ -17,3 +17,4 @@ data:
   AUTH_RATE_LIMIT_ENABLED: "true"
   AUTH_REFRESH_COOKIE_SECURE: "true"
   CORS_ALLOWED_ORIGINS: "https://devpulse.example.com"
+  OTEL_ENABLED: "false"

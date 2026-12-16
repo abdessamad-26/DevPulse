@@ -331,6 +331,34 @@ Update incident status and analysis fields as the project owner, global `ADMIN`,
 
 `status` is required.
 
+### `PUT /api/incidents/{id}/assignee`
+
+Assign an incident to an enabled global administrator, project owner, or member of the same project. The caller must have write access to the incident's project.
+
+```json
+{ "assigneeUserId": 7 }
+```
+
+Returns the updated incident, including `assigneeUserId`, `assigneeEmail`, and `updatedAt`.
+
+### `DELETE /api/incidents/{id}/assignee`
+
+Remove the current assignee. The action is recorded in the incident activity timeline.
+
+### `GET /api/incidents/{id}/activity`
+
+Return the incident's chronological activity timeline. Entries include the actor (when available), activity type, comment, status transition, and timestamp. Project read access is required.
+
+### `POST /api/incidents/{id}/comments`
+
+Add a comment to an incident as a project owner, global `ADMIN`, or project `DEVELOPER`. Comments must contain 1–5000 characters.
+
+```json
+{ "comment": "Database connection pool is saturated; investigating slow queries." }
+```
+
+The comment is returned as a timeline entry. Creation, status changes, assignments, comments, and AI analysis are recorded as activity events in the same database transaction as the corresponding incident update.
+
 ### `POST /api/incidents/{id}/analyze`
 
 Run the backend's incident-analysis flow as the project owner, global `ADMIN`, or a project member with the `DEVELOPER` role.
@@ -444,15 +472,21 @@ These endpoints are exposed by the FastAPI service at `http://localhost:8000`, n
 - `GET /health` — liveness response.
 - `GET /ready` — readiness response.
 - `POST /api/analysis/incidents` — deterministic incident analysis. The request contains `title`, `description`, optional `severity`, `service`, and `recent_logs`.
-- `POST /api/analysis/anomalies` — z-score anomaly detection.
+- `POST /api/analysis/anomalies` — statistical anomaly detection using either classic z-score or robust median absolute deviation (MAD).
 
-Anomaly request example:
+Anomaly request example (classic z-score is the backward-compatible default):
 
 ```json
 { "history": [10, 11, 9, 10, 12], "value": 80, "threshold": 3 }
 ```
 
-The response fields are `isAnomaly`, `zScore`, `mean`, `stdDev`, and `reason`. `zScore` is `null` when the value is anomalous against a constant history because the mathematical score is unbounded and JSON has no representation for infinity.
+For noisy or contaminated history, select the robust MAD method:
+
+```json
+{ "history": [10, 10, 10, 10, 11, 1000], "value": 20, "method": "mad" }
+```
+
+`method` accepts `zscore` (default) or `mad`. The default thresholds are 3.0 and 3.5 respectively; `threshold` can override either and must be positive. MAD requires at least three history points and uses a robust score based on the median and median absolute deviation, making it less sensitive to isolated extreme historical values. If MAD is zero but the interquartile range is non-zero, it falls back to an IQR-derived scale; only zero MAD and zero IQR produce an unbounded score for any value different from the median. Response fields remain `isAnomaly`, `zScore`, `mean`, `stdDev`, and `reason`; when `method` is `mad`, `zScore` contains the modified z-score. A null score indicates a zero-variance/zero-MAD history with an unbounded deviation.
 
 ## Errors and current gaps
 

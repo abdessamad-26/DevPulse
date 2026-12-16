@@ -93,6 +93,28 @@ public class ProjectAccessService {
         return project;
     }
 
+    /**
+     * Resolve an incident assignee only when they belong to the same project,
+     * own it, or are a global administrator. Disabled accounts cannot receive
+     * new work assignments.
+     */
+    public User requireAssignableUser(Long projectId, Long userId) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ApiException("Project not found", HttpStatus.NOT_FOUND));
+        User assignee = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException("Assignee not found", HttpStatus.NOT_FOUND));
+        if (!assignee.isEnabled()) {
+            throw new ApiException("A disabled user cannot be assigned", HttpStatus.BAD_REQUEST);
+        }
+        boolean isProjectOwner = isOwner(project, assignee);
+        ProjectMember membership = findMembership(projectId, assignee);
+        boolean isDeveloperMember = membership != null && "DEVELOPER".equals(membership.getRole());
+        if (!isAdmin(assignee) && !isProjectOwner && !isDeveloperMember) {
+            throw new AccessDeniedException("The assignee must belong to this project");
+        }
+        return assignee;
+    }
+
     public User requireGlobalAdmin(Authentication authentication) {
         User user = resolveCurrentUser(authentication);
         if (!isAdmin(user)) {

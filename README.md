@@ -6,12 +6,13 @@ DevPulse is a local-first observability and incident-management application. It 
 
 - User registration and login with JWT access and refresh tokens.
 - Project-scoped services, incidents, deployments, alerts, metrics, and logs.
+- Incident assignment, comments, status-change history, and AI-analysis activity timeline.
 - Deterministic incident analysis and z-score anomaly detection.
 - A demo account and seed data, enabled only when `DEMO_MODE=true`.
 - Self-service profile/password changes and global user administration for `ADMIN` users.
-- Docker Compose development stack with PostgreSQL, backend, AI service, and frontend.
+- Docker Compose development stack with PostgreSQL, backend, AI service, frontend, Prometheus, Grafana, Loki, Tempo, and the OpenTelemetry Collector.
 
-The project is under active development. The backend includes project membership, project-scoped ingestion keys, server-side refresh-token rotation/revocation, paged audit-log APIs, and duration-aware alert evaluation. Live infrastructure chaos experiments are not implemented. A starter Grafana dashboard for backend health and service metrics is provisioned for the local Compose stack; it is not a production monitoring deployment. See [docs/api.md](docs/api.md) for the current API and its limitations.
+The project is under active development. The backend includes project membership, project-scoped ingestion keys, server-side refresh-token rotation/revocation, paged audit-log APIs, and duration-aware alert evaluation. Live infrastructure chaos experiments are not implemented. The local Compose stack provisions Prometheus/Grafana, Loki for backend application logs, Tempo for distributed traces, and an OTLP Collector. These single-node filesystem-backed services are development/evaluation infrastructure, not a production-scale monitoring deployment. See [docs/api.md](docs/api.md) and [docs/operations.md](docs/operations.md) for current behavior and limitations.
 
 ## Architecture
 
@@ -21,8 +22,19 @@ The project is under active development. The backend includes project membership
 | Backend API | Java 25 LTS, Spring Boot, Spring Security, JPA, Flyway | http://localhost:8080 |
 | AI service | Python 3.11, FastAPI | http://localhost:8000 |
 | Database | PostgreSQL 15 | localhost:5432 (bound to loopback) |
+| Metrics | Prometheus | http://localhost:9090 |
+| Dashboards | Grafana | http://localhost:3001 |
+| Logs | Loki | http://localhost:3100 (bound to loopback) |
+| Traces | Tempo | http://localhost:3200 (bound to loopback) |
+| Telemetry gateway | OpenTelemetry Collector (OTLP) | localhost:4317 / localhost:4318 (bound to loopback) |
 
 The main source directories are `frontend/`, `backend/`, and `ai-service/`. Compose and local-development scripts are at the repository root and in `scripts/`.
+
+## Deployment and release
+
+- Version-tagged multi-platform images are built and published to GHCR by [`.github/workflows/release.yml`](.github/workflows/release.yml).
+- Kubernetes Kustomize base, staging and production overlays are in [`deploy/k8s`](deploy/k8s); Flux release-pinned reconciliation examples are in [`deploy/flux`](deploy/flux).
+- The deployment guide documents GHCR pull secrets, TLS, NetworkPolicies, autoscaling and the remaining production prerequisites: [`deploy/README.md`](deploy/README.md).
 
 ## Run locally with Docker
 
@@ -49,7 +61,7 @@ docker compose up --build -d --wait --wait-timeout 300
 docker compose ps
 ```
 
-Grafana is available at http://localhost:3001 and Prometheus at http://localhost:9090. Grafana's default username is admin; use the password from your private .env file. The provisioned dashboard is in the DevPulse folder. Both web interfaces are bound to loopback only.
+Grafana is available at http://localhost:3001 and Prometheus at http://localhost:9090. Grafana's default username is admin; use the password from your private .env file. The provisioned dashboard is in the DevPulse folder. Loki, Tempo, and OTLP receiver ports are also bound to loopback only. Backend and FastAPI traces are sent to Tempo; backend application log records are sent to Loki. See [docs/operations.md](docs/operations.md) for Grafana Explore workflows and security caveats.
 
 Compose uses the Spring `prod` profile with PostgreSQL and Flyway migrations by default. Override `SPRING_PROFILES_ACTIVE` only when you intentionally want another profile. Health status is visible with `docker compose ps`.
 
@@ -129,6 +141,8 @@ and scans the images for fixable HIGH and CRITICAL vulnerabilities with Trivy.
 - [docs/integrations.md](docs/integrations.md): Python example for sending project-scoped metrics and logs.
 - [docs/architecture.md](docs/architecture.md): architecture and design notes.
 - [docs/operations-review.md](docs/operations-review.md): operational security, performance and deployment limitations.
+- [docs/operations.md](docs/operations.md): Prometheus runbooks, Loki/Tempo access, and telemetry operations.
+- [docs/completion-roadmap.md](docs/completion-roadmap.md): tracked work toward DevPulse 1.0.
 - [CONTRIBUTING.md](CONTRIBUTING.md): contribution guidance.
 
 ## License
