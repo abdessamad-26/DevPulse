@@ -107,8 +107,9 @@ public class ProjectAccessService {
             throw new ApiException("A disabled user cannot be assigned", HttpStatus.BAD_REQUEST);
         }
         boolean isProjectOwner = isOwner(project, assignee);
-        boolean isProjectMember = findMembership(projectId, assignee) != null;
-        if (!isAdmin(assignee) && !isProjectOwner && !isProjectMember) {
+        ProjectMember membership = findMembership(projectId, assignee);
+        boolean isDeveloperMember = membership != null && "DEVELOPER".equals(membership.getRole());
+        if (!isAdmin(assignee) && !isProjectOwner && !isDeveloperMember) {
             throw new AccessDeniedException("The assignee must belong to this project");
         }
         return assignee;
