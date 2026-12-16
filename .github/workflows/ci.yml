@@ -226,6 +226,29 @@ jobs:
             otel/opentelemetry-collector-contrib:0.167.0 \
             validate --config=/etc/otelcol-contrib/collector.yml
 
+      - name: Smoke-test Loki, Tempo and OpenTelemetry Collector
+        env:
+          DB_PASSWORD: ci-only-database-password
+          JWT_SECRET: ci-only-jwt-secret-with-at-least-thirty-two-characters
+          GRAFANA_ADMIN_PASSWORD: ci-only-grafana-password
+        run: |
+          docker compose up -d loki tempo otel-collector
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3100/ready >/dev/null \
+              && curl --fail --silent http://127.0.0.1:3200/ready >/dev/null \
+              && curl --fail --silent http://127.0.0.1:13133/ >/dev/null; then
+              echo "Loki, Tempo and OpenTelemetry Collector are ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs loki tempo otel-collector
+          exit 1
+
+      - name: Stop observability services
+        if: always()
+        run: docker compose down --volumes
+
   scan-containers:
     runs-on: ubuntu-latest
     timeout-minutes: 30
