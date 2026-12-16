@@ -13,6 +13,16 @@ groups:
           description: Prometheus has been unable to scrape the DevPulse backend for at least two minutes.
           runbook_url: https://github.com/abdessamad-26/DevPulse/blob/completion/phase-0-baseline/docs/operations.md
 
+      - alert: DevPulseBackendScrapeMissing
+        expr: absent(up{job="devpulse-backend"})
+        for: 2m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: DevPulse backend scrape target is missing
+          description: The backend scrape target is absent from Prometheus service discovery for at least two minutes.
+
       - alert: DevPulseBackendHigh5xxRate
         expr: |
           (
@@ -43,6 +53,34 @@ groups:
         annotations:
           summary: DevPulse backend p95 latency is above one second
           description: The p95 latency of non-actuator HTTP requests has exceeded one second for ten minutes.
+
+  - name: devpulse-database
+    interval: 30s
+    rules:
+      - alert: DevPulseDatabaseConnectionPoolPending
+        expr: max(hikaricp_connections_pending{job="devpulse-backend"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: DevPulse database connection pool has waiting requests
+          description: Backend requests have been waiting for a database connection for at least two minutes.
+
+      - alert: DevPulseDatabaseConnectionPoolSaturated
+        expr: |
+          (
+            max(hikaricp_connections_active{job="devpulse-backend"})
+            /
+            clamp_min(max(hikaricp_connections_max{job="devpulse-backend"}), 1)
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: DevPulse database connection pool is above 90 percent utilization
+          description: The backend database connection pool has remained above 90 percent utilization for five minutes.
 
   - name: devpulse-runtime
     interval: 30s
