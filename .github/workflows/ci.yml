@@ -119,7 +119,7 @@ jobs:
             -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
             -e FLYWAY_USER=devpulse \
             -e FLYWAY_PASSWORD=migration-ci-only-password \
-            flyway/flyway:11.8.2-alpine -connectRetries=30 -target=10 migrate
+            flyway/flyway:13.14.0-alpine -connectRetries=30 -target=10 migrate
 
       - name: Upgrade previous schema to current version and validate checksums
         run: |
@@ -128,13 +128,13 @@ jobs:
             -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
             -e FLYWAY_USER=devpulse \
             -e FLYWAY_PASSWORD=migration-ci-only-password \
-            flyway/flyway:11.8.2-alpine -connectRetries=30 migrate
+            flyway/flyway:13.14.0-alpine -connectRetries=30 migrate
           docker run --rm --network host \
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
             -e FLYWAY_USER=devpulse \
             -e FLYWAY_PASSWORD=migration-ci-only-password \
-            flyway/flyway:11.8.2-alpine validate
+            flyway/flyway:13.14.0-alpine validate
 
       - name: Verify seeded roles and final schema version
         run: |
