@@ -13,6 +13,7 @@ import {
   Deployment,
   DeploymentPayload,
   Incident,
+  IncidentActivity,
   IncidentCreatePayload,
   IncidentDeploymentCorrelation,
   IngestionKey,
@@ -98,6 +99,18 @@ export class ApiService {
   // Incidents
   incidents(projectId: number, page = 0, size = 100): Observable<Page<Incident>> {
     return this.http.get<Page<Incident>>('/api/incidents', { params: this.pageParams(page, size).set('projectId', projectId) });
+  }
+  incidentActivity(incidentId: number): Observable<IncidentActivity[]> {
+    return this.http.get<IncidentActivity[]>(`/api/incidents/${incidentId}/activity`);
+  }
+  addIncidentComment(incidentId: number, comment: string): Observable<IncidentActivity> {
+    return this.http.post<IncidentActivity>(`/api/incidents/${incidentId}/comments`, { comment });
+  }
+  assignIncident(incidentId: number, assigneeUserId: number): Observable<Incident> {
+    return this.http.put<Incident>(`/api/incidents/${incidentId}/assignee`, { assigneeUserId });
+  }
+  unassignIncident(incidentId: number): Observable<Incident> {
+    return this.http.delete<Incident>(`/api/incidents/${incidentId}/assignee`);
   }
   correlatedDeployments(incidentId: number): Observable<IncidentDeploymentCorrelation> {
     return this.http.get<IncidentDeploymentCorrelation>(`/api/incidents/${incidentId}/correlated-deployments`);
