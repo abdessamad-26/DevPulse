@@ -119,7 +119,7 @@ jobs:
             -e FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/devpulse_migrations \
             -e FLYWAY_USER=devpulse \
             -e FLYWAY_PASSWORD=migration-ci-only-password \
-            flyway/flyway:13.14.0-alpine -connectRetries=30 -target=10 migrate
+            flyway/flyway:13.14.0-alpine -connectRetries=30 -target=11 migrate
 
       - name: Upgrade previous schema to current version and validate checksums
         run: |
@@ -145,7 +145,7 @@ jobs:
           latest_version=$(docker run --rm --network host -e PGPASSWORD=migration-ci-only-password postgres:15 \
             psql -h 127.0.0.1 -U devpulse -d devpulse_migrations -Atc \
             "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
-          test "$latest_version" = "11"
+          test "$latest_version" = "12"
 
   browser-e2e:
     runs-on: ubuntu-latest
