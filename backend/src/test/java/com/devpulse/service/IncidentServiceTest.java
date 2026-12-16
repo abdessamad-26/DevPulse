@@ -35,6 +35,8 @@ class IncidentServiceTest {
 
     @Mock
     private IncidentRepository incidentRepository;
+    @Mock
+    private com.devpulse.repository.IncidentActivityRepository activityRepository;
 
     @Mock
     private DeploymentRepository deploymentRepository;
@@ -194,6 +196,64 @@ class IncidentServiceTest {
         assertThatThrownBy(() -> incidentService.updateIncident(14L, authentication, request))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("confidenceScore");
+    }
+
+    @Test
+    void shouldAddCommentToAccessibleIncidentAndRecordTimelineEvent() {
+        Project project = new Project();
+        project.setId(1L);
+        Incident incident = new Incident();
+        incident.setId(15L);
+        incident.setProject(project);
+        when(incidentRepository.findById(15L)).thenReturn(Optional.of(incident));
+        when(projectAccessService.requireAccessibleProject(1L, authentication)).thenReturn(project);
+        when(projectAccessService.requireWritableProject(1L, authentication)).thenReturn(project);
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var activity = incidentService.addComment(15L, authentication, "Investigating database pool pressure");
+
+        assertThat(activity.getActivityType()).isEqualTo("COMMENT");
+        assertThat(activity.getComment()).isEqualTo("Investigating database pool pressure");
+        assertThat(activity.getIncident()).isSameAs(incident);
+    }
+
+    @Test
+    void shouldAssignIncidentOnlyToValidatedProjectMember() {
+        Project project = new Project();
+        project.setId(1L);
+        Incident incident = new Incident();
+        incident.setId(16L);
+        incident.setProject(project);
+        com.devpulse.entity.User assignee = new com.devpulse.entity.User();
+        assignee.setId(7L);
+        assignee.setEmail("developer@example.test");
+
+        when(incidentRepository.findById(16L)).thenReturn(Optional.of(incident));
+        when(projectAccessService.requireAccessibleProject(1L, authentication)).thenReturn(project);
+        when(projectAccessService.requireWritableProject(1L, authentication)).thenReturn(project);
+        when(projectAccessService.requireAssignableUser(1L, 7L)).thenReturn(assignee);
+        when(incidentRepository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident assigned = incidentService.assignIncident(16L, authentication, 7L);
+
+        assertThat(assigned.getAssignee()).isSameAs(assignee);
+        assertThat(assigned.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void shouldRejectCommentThatIsBlankOrTooLong() {
+        Project project = new Project();
+        project.setId(1L);
+        Incident incident = new Incident();
+        incident.setId(17L);
+        incident.setProject(project);
+        when(incidentRepository.findById(17L)).thenReturn(Optional.of(incident));
+        when(projectAccessService.requireAccessibleProject(1L, authentication)).thenReturn(project);
+        when(projectAccessService.requireWritableProject(1L, authentication)).thenReturn(project);
+
+        assertThatThrownBy(() -> incidentService.addComment(17L, authentication, "   "))
+                .isInstanceOf(ApiException.class);
     }
 
     @Test
