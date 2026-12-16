@@ -11,7 +11,7 @@ groups:
         annotations:
           summary: DevPulse backend metrics target is unavailable
           description: Prometheus has been unable to scrape the DevPulse backend for at least two minutes.
-          runbook_url: https://github.com/abdessamad-26/DevPulse/blob/modernize/p1-quality/docs/operations.md
+          runbook_url: https://github.com/abdessamad-26/DevPulse/blob/completion/phase-0-baseline/docs/operations.md
 
       - alert: DevPulseBackendHigh5xxRate
         expr: |
